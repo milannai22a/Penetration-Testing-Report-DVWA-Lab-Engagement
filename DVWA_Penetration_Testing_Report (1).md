@@ -89,8 +89,18 @@ Findings were consolidated, risk-rated using CVSS v3.1, and documented with evid
 **Description:** User-supplied input is concatenated directly into a backend SQL query without parameterization or sanitization.
 
 **Evidence:**
-- Payload `1' OR '1'='1` returned every row of the `users` table instead of a single record, confirming the query logic could be manipulated.
-- Payload `1' UNION SELECT user, password FROM users #` returned usernames alongside password hashes (e.g. `admin` / `5f4dcc3b5aa765d61d8327deb882cf99`), confirming arbitrary column/table extraction was possible via UNION-based injection.
+
+*Step 1 — Payload submitted in the `User ID` field:*
+
+![SQLi payload input](report-assets/sqli-01-payload-input.png)
+
+*Step 2 — Boolean-based bypass (`1' OR '1'='1`) returns every row of the `users` table instead of a single record:*
+
+![SQLi boolean bypass results](report-assets/sqli-02-boolean-bypass-results.png)
+
+*Step 3 — UNION-based injection (`1' UNION SELECT user, password FROM users #`) returns usernames alongside password hashes (e.g. `admin` / `5f4dcc3b5aa765d61d8327deb882cf99`), confirming arbitrary column/table extraction was possible:*
+
+![SQLi UNION hash extraction](report-assets/sqli-03-union-hash-extraction.png)
 
 **Impact:** An attacker could bypass intended query logic to enumerate the entire user table, extract credential hashes, and potentially pivot to further attacks depending on database account privileges.
 
@@ -103,7 +113,15 @@ Findings were consolidated, risk-rated using CVSS v3.1, and documented with evid
 
 **Description:** User input submitted via the name field is reflected back into the page's HTML response without output encoding, allowing injected script to execute in the victim's browser.
 
-**Evidence:** Payload `<script>alert('XSS')</script>` was reflected and executed unescaped in the page response.
+**Evidence:**
+
+*Payload `<script>alert('XSS')</script>` submitted into the name field, reflected unescaped into the page (visible as raw script tags in the input box, with "Hello" rendered below):*
+
+![Reflected XSS payload and output](report-assets/xss-reflected-01-payload-output.png)
+
+*Resulting JavaScript execution — browser alert dialog confirming the injected script ran:*
+
+![Reflected XSS alert popup](report-assets/xss-reflected-02-alert-popup.png)
 
 **Impact:** An attacker could craft a malicious link that, when clicked by a victim, executes arbitrary JavaScript in the victim's browser session.
 
@@ -116,7 +134,15 @@ Findings were consolidated, risk-rated using CVSS v3.1, and documented with evid
 
 **Description:** The `default` parameter is written into the page's DOM client-side without sanitization, allowing injected script to execute without any request reaching the server for that value.
 
-**Evidence:** URL `localhost/vulnerabilities/xss_d/?default=<script>alert(1)</script>` triggered a JavaScript alert box, confirmed via screenshot.
+**Evidence:**
+
+*Payload delivered via the `default` URL parameter — `localhost/vulnerabilities/xss_d/?default=<script>alert(1)</script>`:*
+
+![DOM XSS payload in URL](report-assets/xss-dom-01-payload-url.png)
+
+*Resulting JavaScript execution — browser alert dialog confirming the injected script ran client-side, with no server round-trip required for this value:*
+
+![DOM XSS alert popup](report-assets/xss-dom-02-alert-popup.png)
 
 **Impact:** Equivalent to F-02, with the added risk that the payload is not visible in server-side logs, complicating detection.
 
